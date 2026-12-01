@@ -1,0 +1,65 @@
+name: scan-rehearsal-slots
+
+on:
+  schedule:
+    # Every 15 minutes (GitHub may delay scheduled runs by a few minutes).
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]  # test runs from work branches: scan only, never notify
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Reachability check
+        run: |
+          for u in https://www.mthafakot.com/booking https://groove-center.org/; do
+            echo "$u -> $(curl -s -o /dev/null -m 20 -w '%{http_code}' -A 'jam-booker/0.1' "$u")"
+          done
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t .
+
+      - name: Restore memory of already-announced slots
+        if: github.event_name != 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: slot-state-${{ github.run_id }}
+          restore-keys: slot-state-
+
+      - name: Scan (test run, no alerts)
+        if: github.event_name == 'push'
+        run: python -m jambooker --no-notify --state /tmp/state.json
+
+      - name: Scan and alert
+        if: github.event_name != 'push'
+        env:
+          WA_ENABLED: ${{ vars.WA_ENABLED }}
+          WA_TOKEN: ${{ secrets.WA_TOKEN }}
+          WA_PHONE_NUMBER_ID: ${{ secrets.WA_PHONE_NUMBER_ID }}
+          WA_RECIPIENTS: ${{ secrets.WA_RECIPIENTS }}
+          WA_TEMPLATE: ${{ vars.WA_TEMPLATE }}
+        run: python -m jambooker --state state/open_slots.json
+
+      - name: Save memory
+        if: always() && github.event_name != 'push' && hashFiles('state/open_slots.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: slot-state-${{ github.run_id }}
