@@ -40,3 +40,9 @@ class Http:
         req.add_header("Content-Type", "application/x-www-form-urlencoded")
         req.add_header("X-Requested-With", "XMLHttpRequest")
         return json.loads(self._open(req))
+
+    def post_json(self, url, body):
+        req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST")
+        req.add_header("Content-Type", "application/json")
+        req.add_header("Accept", "application/json")
+        return json.loads(self._open(req))

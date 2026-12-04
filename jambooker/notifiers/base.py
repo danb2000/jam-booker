@@ -1,7 +1,7 @@
 from typing import Protocol
 
 HEB_DAYS = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
-VENUE_HE = {"Meteor": "מטאור", "Groove": "גרוב"}
+VENUE_HE = {"Meteor": "מטאור", "Groove": "גרוב", "ULPI": "ULPI", "Duvdevan": "הדובדבן", "Imagine": "Imagine"}
 
 
 class Notifier(Protocol):

@@ -1,4 +1,4 @@
-"""Run one scan: python -m jambooker [--state PATH] [--only meteor,groove] [--no-notify] [--alert-first-run]"""
+"""Run one scan: python -m jambooker [--state PATH] [--only meteor,groove,ulpi,duvdevan,imagine] [--no-notify] [--alert-first-run]"""
 
 import argparse
 import sys
