@@ -34,9 +34,12 @@ Notifiers live in `jambooker/notifiers/` behind one method, `notify(slots)`:
 
 ## Where it runs
 
-`.github/workflows/scan.yml`: every 15 minutes on the default branch, plus a
-manual "Run workflow" button. Pushes to `claude/**` branches run a scan with
-alerts disabled, as a smoke test.
+`.github/workflows/scan.yml`: one long run scans every 15 minutes for about
+5 hours, then starts the next run itself. An hourly cron is only a fallback
+starter (GitHub ran a 15-minute cron here just 2-3 times a day). Only one run
+is ever active. To stop scanning, cancel the active run and disable the
+workflow. Pushes to `claude/**` branches run a single scan with alerts
+disabled, as a smoke test.
 
 ## Run locally
 

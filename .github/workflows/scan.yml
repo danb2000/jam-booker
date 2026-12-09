@@ -2,8 +2,9 @@ name: scan-rehearsal-slots
 
 on:
   schedule:
-    # Every 15 minutes (GitHub may delay scheduled runs by a few minutes).
-    - cron: "*/15 * * * *"
+    # Fallback starter only. GitHub ran a 15-minute cron here just 2-3 times a
+    # day, so one run now keeps scanning in a loop and restarts itself at the end.
+    - cron: "23 * * * *"
   workflow_dispatch:
   push:
     branches: ["claude/**"]  # test runs from work branches: scan only, never notify
@@ -14,11 +15,12 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write  # lets a finished run start the next one
 
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -55,7 +57,19 @@ jobs:
           WA_PHONE_NUMBER_ID: ${{ secrets.WA_PHONE_NUMBER_ID }}
           WA_RECIPIENTS: ${{ secrets.WA_RECIPIENTS }}
           WA_TEMPLATE: ${{ vars.WA_TEMPLATE }}
-        run: python -m jambooker --state state/open_slots.json
+          SCAN_EVERY_S: 900
+          RUN_FOR_S: 19200  # 5h20m, under the 6h job limit
+        run: |
+          end=$(( $(date +%s) + RUN_FOR_S ))
+          while :; do
+            started=$(date +%s)
+            echo "::group::Scan $(TZ=Asia/Jerusalem date '+%d.%m %H:%M')"
+            python -m jambooker --state state/open_slots.json || echo "scan failed, will retry next round"
+            echo "::endgroup::"
+            next=$(( started + SCAN_EVERY_S ))
+            [ "$next" -ge "$end" ] && break
+            sleep $(( next - $(date +%s) ))
+          done
 
       - name: Save memory
         if: always() && github.event_name != 'push' && hashFiles('state/open_slots.json') != ''
@@ -63,3 +77,9 @@ jobs:
         with:
           path: state
           key: slot-state-${{ github.run_id }}
+
+      - name: Start the next run
+        if: github.event_name != 'push' && github.ref_name == github.event.repository.default_branch && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run scan.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
