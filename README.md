@@ -13,6 +13,9 @@ messages a room.
 |---|---|---|
 | Meteor (mthafakot.com) | Public Amelia `/slots` GET | Fixed 3h blocks; the 21:00 block counts. Server date is off by a year, so dates are filtered by our own clock. |
 | Groove (groove-center.org), rooms A-F | `srb_check_availability` POST with the page nonce | 30-minute slots; all four half-hours of the window must be free. |
+| ULPI (ulpi.co.il), Tel Aviv | `/api/studio/calendar/month` GET | Free ranges per date; the whole window must sit inside one. |
+| HaDuvdevan, Kiryat Ono (Plannie) | `users/cw/<name>` GET + `events/anyStation` POST | Start times offered for the 2-hour service. No keyboard on site. |
+| Imagine, Ra'anana (Plannie), Black and Red rooms | same | One 2-hour service per room. Drum kit not confirmed yet. |
 
 ## How alerts work
 
